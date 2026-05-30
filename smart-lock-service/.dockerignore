@@ -1,0 +1,13 @@
+bin
+obj
+.vs
+.vscode
+.idea
+*.user
+*.suo
+.git
+.gitignore
+appsettings.Development.json
+Dockerfile
+.dockerignore
+*.log

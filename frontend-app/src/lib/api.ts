@@ -1,9 +1,26 @@
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080';
+/**
+ * Dynamic IP / dynamic-host friendly API client.
+ *
+ * We DO NOT hardcode any IP, hostname or port here. The frontend issues
+ * requests with a RELATIVE base URL, so the browser always uses the same
+ * origin it was loaded from (window.location.origin). The Next.js server
+ * then reverse-proxies `/api/*` and `/health` to the backend container
+ * via `INTERNAL_API_URL` (defined in next.config.ts).
+ *
+ * Result: the dashboard works on every IP / DHCP lease / network the
+ * laptop or server happens to be on. No rebuild required when the IP
+ * changes.
+ *
+ * Optional override: if NEXT_PUBLIC_API_URL is set at build time it will
+ * be respected (mostly useful for local `npm run dev` against a remote
+ * backend). When unset, we use relative URLs.
+ */
+const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? '').trim();
 
 const api = axios.create({
-  baseURL: API_URL,
+  baseURL: API_URL, // '' -> same-origin relative requests
   headers: {
     'Content-Type': 'application/json',
   },

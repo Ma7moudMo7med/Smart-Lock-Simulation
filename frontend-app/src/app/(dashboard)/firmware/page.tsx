@@ -1,13 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
-import { 
-  Zap, 
-  Cpu, 
-  RefreshCcw, 
-  ShieldCheck, 
-  AlertTriangle, 
-  Globe, 
+import React, { useState, useEffect } from 'react';
+import {
+  Zap,
+  Cpu,
+  RefreshCcw,
+  ShieldCheck,
+  AlertTriangle,
+  Globe,
   CheckCircle2,
   ArrowUpCircle,
   History,
@@ -15,15 +15,35 @@ import {
 } from 'lucide-react';
 import api from '@/lib/api';
 
+interface FirmwareInfo {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseNotes?: string;
+  channel?: string;
+  signed?: boolean;
+  checksum?: string;
+}
+
 export default function FirmwarePage() {
-  const [currentInfo, setCurrentInfo] = useState<any>(null);
+  const [currentInfo, setCurrentInfo] = useState<FirmwareInfo | null>(null);
   const [loadingInfo, setLoadingInfo] = useState(true);
+
+  // Form state for manual update
+  const [version, setVersion] = useState('');
+  const [url, setUrl] = useState('');
+  const [force, setForce] = useState(false);
+
+  // Update progress state
+  const [updating, setUpdating] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [message, setMessage] = useState<string | null>(null);
 
   const fetchFirmwareInfo = async () => {
     try {
       const res = await api.get('/api/firmware/info');
       setCurrentInfo(res.data);
-      setVersion(res.data.latestVersion);
+      setVersion(res.data.latestVersion || '');
     } catch (error) {
       console.error('Failed to fetch firmware info:', error);
     } finally {
@@ -58,6 +78,7 @@ export default function FirmwarePage() {
         setMessage(res.data.message || 'Firmware update scheduled successfully!');
         setUpdating(false);
         setProgress(100);
+        clearInterval(interval);
       }, 4000);
     } catch (error: any) {
       setMessage(`Update failed: ${error.response?.data?.message || error.message}`);
@@ -65,6 +86,14 @@ export default function FirmwarePage() {
       clearInterval(interval);
     }
   };
+
+  if (loadingInfo) {
+    return (
+      <div className="flex justify-center p-20">
+        <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-4xl space-y-8 pb-20">
@@ -141,8 +170,8 @@ export default function FirmwarePage() {
             <form onSubmit={handleUpdate} className="space-y-6">
               <div className="space-y-2">
                 <label className="text-[10px] font-bold uppercase tracking-widest text-text-dim">New Version</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   value={version}
                   onChange={(e) => setVersion(e.target.value)}
                   placeholder="e.g. 2.4.2"
@@ -155,8 +184,8 @@ export default function FirmwarePage() {
                 <label className="text-[10px] font-bold uppercase tracking-widest text-text-dim">Update URL (Remote Package)</label>
                 <div className="relative">
                   <Globe className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-text-dim" />
-                  <input 
-                    type="url" 
+                  <input
+                    type="url"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                     placeholder="https://..."
@@ -175,7 +204,7 @@ export default function FirmwarePage() {
                       <p className="text-[10px] text-text-dim">Skip signature validation and integrity checks.</p>
                     </div>
                  </div>
-                 <button 
+                 <button
                   type="button"
                   onClick={() => setForce(!force)}
                   className={`w-11 h-6 rounded-full transition-colors relative ${force ? 'bg-warning' : 'bg-white/10'}`}
@@ -197,14 +226,14 @@ export default function FirmwarePage() {
               )}
 
               {message && (
-                <div className={`p-4 rounded-xl flex gap-3 animate-fade-in ${message.includes('Success') ? 'bg-success/10 border border-success/20 text-success' : 'bg-error/10 border border-error/20 text-error'}`}>
-                   {message.includes('Success') ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
+                <div className={`p-4 rounded-xl flex gap-3 animate-fade-in ${message.toLowerCase().includes('success') || message.toLowerCase().includes('queued') || message.toLowerCase().includes('scheduled') ? 'bg-success/10 border border-success/20 text-success' : 'bg-error/10 border border-error/20 text-error'}`}>
+                   {message.toLowerCase().includes('success') || message.toLowerCase().includes('queued') || message.toLowerCase().includes('scheduled') ? <CheckCircle2 className="w-5 h-5 shrink-0" /> : <AlertTriangle className="w-5 h-5 shrink-0" />}
                    <p className="text-xs font-bold leading-tight">{message}</p>
                 </div>
               )}
 
-              <button 
-                type="submit" 
+              <button
+                type="submit"
                 disabled={updating}
                 className="w-full bg-primary hover:bg-primary-hover py-4 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
               >

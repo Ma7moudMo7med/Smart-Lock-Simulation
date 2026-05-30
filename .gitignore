@@ -1,0 +1,26 @@
+# Env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# dotnet build artifacts
+**/bin/
+**/obj/
+
+# Visual Studio files
+*.user
+*.userosscache
+*.sln.docstates
+.vs/
+
+# JetBrains / VS Code
+.idea/
+.vscode/
+.DS_Store
+
+# Temporary files
+*.tmp
+*.temp
+*.clean
